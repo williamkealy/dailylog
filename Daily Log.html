@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<!-- saved from url=(0053)file:///C:/Users/billk/Downloads/daily_checkin_1.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Daily Log</title>
+<link href="./Daily Log_files/css2" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2333;
+    --border: #30363d;
+    --accent: #2d7dd2;
+    --accent-glow: rgba(45,125,210,0.18);
+    --accent2: #f0a500;
+    --text: #e6edf3;
+    --muted: #7d8590;
+    --success: #3fb950;
+    --danger: #f85149;
+    --serif: 'DM Serif Display', Georgia, serif;
+    --sans: 'DM Sans', system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    overflow-x: hidden;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 430px; margin: 0 auto; padding: 0 0 40px; }
+
+  /* ── Header ── */
+  .header {
+    padding: 52px 24px 24px;
+    position: relative;
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 6px;
+  }
+  .date-label {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .streak-badge {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent2);
+  }
+  .streak-badge .flame { font-size: 14px; }
+  .greeting {
+    font-family: var(--serif);
+    font-size: 32px;
+    line-height: 1.15;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .greeting em { font-style: italic; color: var(--accent); }
+  .subgreeting {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  /* ── Mode toggle ── */
+  .mode-toggle {
+    display: flex;
+    margin: 0 24px 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    gap: 4px;
+  }
+  .mode-btn {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 9px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: transparent;
+    color: var(--muted);
+  }
+  .mode-btn.active {
+    background: var(--accent);
+    color: white;
+    box-shadow: 0 2px 12px rgba(45,125,210,0.35);
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin: 0 24px 16px;
+    animation: slideUp 0.3s ease both;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .card:nth-child(2) { animation-delay: 0.05s; }
+  .card:nth-child(3) { animation-delay: 0.1s; }
+  .card:nth-child(4) { animation-delay: 0.15s; }
+  .card:nth-child(5) { animation-delay: 0.2s; }
+
+  .card-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  /* ── Checkboxes ── */
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .check-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .check-item:first-child { padding-top: 0; }
+
+  .check-box {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    background: transparent;
+  }
+  .check-item.checked .check-box {
+    background: var(--success);
+    border-color: var(--success);
+  }
+  .check-item.checked .check-box::after {
+    content: '✓';
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .check-item.checked .check-label {
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+  .check-label {
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--text);
+    transition: color 0.2s;
+  }
+
+  /* ── Question card ── */
+  .question-card {
+    background: linear-gradient(135deg, #0f2744 0%, #1a3a5c 100%);
+    border: 1px solid rgba(45,125,210,0.4);
+    border-radius: 16px;
+    padding: 20px;
+    margin: 0 24px 16px;
+    animation: slideUp 0.3s ease both;
+  }
+  .question-card .card-label { color: var(--accent2); }
+  .question-text {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--text);
+    margin-bottom: 14px;
+  }
+
+  /* ── Textarea ── */
+  textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 300;
+    color: var(--text);
+    resize: none;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.6;
+  }
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: var(--muted); }
+
+  /* ── Radio (yes/no) ── */
+  .radio-group {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .radio-btn {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: transparent;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .radio-btn.selected-yes {
+    background: rgba(63,185,80,0.15);
+    border-color: var(--success);
+    color: var(--success);
+  }
+  .radio-btn.selected-no {
+    background: rgba(248,81,73,0.1);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  /* ── Save button ── */
+  .save-btn {
+    display: block;
+    width: calc(100% - 48px);
+    margin: 8px 24px 0;
+    padding: 16px;
+    background: var(--accent);
+    border: none;
+    border-radius: 14px;
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 600;
+    color: white;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(45,125,210,0.3);
+    animation: slideUp 0.3s ease 0.25s both;
+  }
+  .save-btn:active { transform: scale(0.98); }
+
+  /* ── Progress dots ── */
+  .progress-row {
+    display: flex;
+    gap: 5px;
+    margin: 0 24px 20px;
+    flex-wrap: wrap;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background 0.3s;
+  }
+  .dot.done { background: var(--success); }
+  .dot.today { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    transition: transform 0.3s ease;
+    z-index: 100;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── History view ── */
+  .history-entry {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin: 0 24px 10px;
+    animation: slideUp 0.2s ease both;
+  }
+  .history-date {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .history-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .chip {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+  .chip.green { background: rgba(63,185,80,0.15); color: var(--success); }
+  .chip.blue { background: rgba(45,125,210,0.15); color: var(--accent); }
+  .chip.amber { background: rgba(240,165,0,0.12); color: var(--accent2); }
+  .chip.red { background: rgba(248,81,73,0.12); color: var(--danger); }
+  .history-note { font-size: 13px; color: var(--muted); font-style: italic; line-height: 1.5; }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 24px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .empty-state .big { font-size: 36px; margin-bottom: 12px; }
+
+  .section-hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="date-label" id="dateLabel">Sunday, March 22</div>
+      </div>
+      <div class="streak-badge">
+        <span class="flame">🔥</span>
+        <span id="streakCount">0</span> day streak
+      </div>
+    </div>
+    <div class="greeting" id="greeting">Good <em>morning.</em></div>
+    <div class="subgreeting" id="subgreeting">Start the day with intention.</div>
+  </div>
+
+  <!-- Mode toggle -->
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="btnMorning" onclick="setMode(&#39;morning&#39;)">☀️ Morning</button>
+    <button class="mode-btn" id="btnEvening" onclick="setMode(&#39;evening&#39;)">🌙 Evening</button>
+    <button class="mode-btn" id="btnHistory" onclick="setMode(&#39;history&#39;)">📋 Log</button>
+  </div>
+
+  <!-- ── MORNING ── -->
+  <div id="morningView">
+
+    <!-- The question -->
+    <div class="question-card" style="animation-delay:0.05s">
+      <div class="card-label">Today's Question</div>
+      <div class="question-text">"What would I do today if my son was taking notes?"</div>
+      <textarea id="morningQuestion" rows="3" placeholder="Write your answer here..."></textarea>
+    </div>
+
+    <!-- One thing -->
+    <div class="card" style="animation-delay:0.1s">
+      <div class="card-label">The One Thing Today</div>
+      <textarea id="oneThing" rows="2" placeholder="Small. Specific. Completable."></textarea>
+    </div>
+
+    <button class="save-btn" onclick="saveMorning()">Save Morning Check-in</button>
+  </div>
+
+  <!-- ── EVENING ── -->
+  <div id="eveningView" class="section-hidden">
+
+    <!-- Did you do the one thing? -->
+    <div class="card" style="animation-delay:0s">
+      <div class="card-label">The One Thing — Did You Do It?</div>
+      <div id="oneThingRecap" style="font-size:14px;color:var(--muted);font-style:italic;margin-bottom:14px;line-height:1.5;"></div>
+      <div class="radio-group">
+        <button class="radio-btn" id="radioYes" onclick="selectDid(&#39;yes&#39;)">✓ Yes</button>
+        <button class="radio-btn" id="radioNo" onclick="selectDid(&#39;no&#39;)">✗ Not today</button>
+      </div>
+      <textarea id="didReason" rows="2" placeholder="What happened? (optional)"></textarea>
+    </div>
+
+    <!-- One win -->
+    <div class="card" style="animation-delay:0.05s">
+      <div class="card-label">One Thing I Did Well Today</div>
+      <textarea id="oneWin" rows="3" placeholder="Don&#39;t downplay it. Write it straight."></textarea>
+    </div>
+
+    <!-- Evening reflection -->
+    <div class="card" style="animation-delay:0.1s">
+      <div class="card-label">Evening Reflection</div>
+      <textarea id="eveningReflect" rows="3" placeholder="Anything on your mind before tomorrow..."></textarea>
+    </div>
+
+    <button class="save-btn" onclick="saveEvening()">Save Evening Check-in</button>
+  </div>
+
+  <!-- ── HISTORY ── -->
+  <div id="historyView" class="section-hidden">
+    <div style="padding: 0 24px 16px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600;">Past 30 Days</div>
+    <!-- Progress dots -->
+    <div class="progress-row" id="progressDots"></div>
+    <div id="historyList"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function getStore() {
+  try { return JSON.parse(localStorage.getItem('dailylog_v2') || '{}'); } catch { return {}; }
+}
+function setStore(data) {
+  localStorage.setItem('dailylog_v2', JSON.stringify(data));
+}
+
+function getTodayData() {
+  const store = getStore();
+  return store[todayKey()] || {};
+}
+function saveTodayData(patch) {
+  const store = getStore();
+  const key = todayKey();
+  store[key] = { ...(store[key] || {}), ...patch };
+  setStore(store);
+}
+
+// ── State ──
+let mode = 'morning';
+let didIt = null;
+
+function init() {
+  // Date header
+  const d = new Date();
+  document.getElementById('dateLabel').textContent = `${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`;
+
+  const hour = d.getHours();
+  let greet, sub;
+  if (hour < 12) {
+    greet = 'Good <em>morning.</em>';
+    sub = 'Start the day with intention.';
+    setMode('morning');
+  } else if (hour < 17) {
+    greet = 'Good <em>afternoon.</em>';
+    sub = 'How\'s the day going?';
+    setMode('morning');
+  } else {
+    greet = 'Good <em>evening.</em>';
+    sub = 'Time to close the loop.';
+    setMode('evening');
+  }
+  document.getElementById('greeting').innerHTML = greet;
+  document.getElementById('subgreeting').textContent = sub;
+
+  // Restore today's data
+  const td = getTodayData();
+  if (td.morningQuestion) document.getElementById('morningQuestion').value = td.morningQuestion;
+  if (td.oneThing) document.getElementById('oneThing').value = td.oneThing;
+  if (td.didIt) { didIt = td.didIt; updateRadio(); }
+  if (td.didReason) document.getElementById('didReason').value = td.didReason;
+  if (td.oneWin) document.getElementById('oneWin').value = td.oneWin;
+  if (td.eveningReflect) document.getElementById('eveningReflect').value = td.eveningReflect;
+
+  updateStreak();
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('morningView').classList.toggle('section-hidden', m !== 'morning');
+  document.getElementById('eveningView').classList.toggle('section-hidden', m !== 'evening');
+  document.getElementById('historyView').classList.toggle('section-hidden', m !== 'history');
+  document.getElementById('btnMorning').classList.toggle('active', m === 'morning');
+  document.getElementById('btnEvening').classList.toggle('active', m === 'evening');
+  document.getElementById('btnHistory').classList.toggle('active', m === 'history');
+
+  if (m === 'evening') {
+    const td = getTodayData();
+    const recap = td.oneThing || '(No one thing set this morning)';
+    document.getElementById('oneThingRecap').textContent = `"${recap}"`;
+  }
+  if (m === 'history') renderHistory();
+}
+
+function selectDid(val) {
+  didIt = val;
+  updateRadio();
+}
+function updateRadio() {
+  document.getElementById('radioYes').className = 'radio-btn' + (didIt === 'yes' ? ' selected-yes' : '');
+  document.getElementById('radioNo').className = 'radio-btn' + (didIt === 'no' ? ' selected-no' : '');
+}
+
+function saveMorning() {
+  saveTodayData({
+    morningQuestion: document.getElementById('morningQuestion').value.trim(),
+    oneThing: document.getElementById('oneThing').value.trim(),
+    morningSaved: true
+  });
+  updateStreak();
+  showToast('✓ Morning check-in saved');
+  setTimeout(() => setMode('evening'), 800);
+}
+
+function saveEvening() {
+  if (!didIt) { showToast('Did you do the one thing? Tap Yes or Not today.'); return; }
+  saveTodayData({
+    didIt,
+    didReason: document.getElementById('didReason').value.trim(),
+    oneWin: document.getElementById('oneWin').value.trim(),
+    eveningReflect: document.getElementById('eveningReflect').value.trim(),
+    eveningSaved: true
+  });
+  updateStreak();
+  showToast('✓ Day complete. Nice work.');
+}
+
+function updateStreak() {
+  const store = getStore();
+  let streak = 0;
+  const d = new Date();
+  for (let i = 0; i < 365; i++) {
+    const k = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const entry = store[k];
+    if (entry && (entry.morningSaved || entry.eveningSaved)) {
+      streak++;
+      d.setDate(d.getDate() - 1);
+    } else if (i === 0) {
+      d.setDate(d.getDate() - 1); // allow today to be incomplete
+    } else {
+      break;
+    }
+  }
+  document.getElementById('streakCount').textContent = streak;
+}
+
+function renderHistory() {
+  const store = getStore();
+  const keys = Object.keys(store).sort().reverse().slice(0, 30);
+
+  // Progress dots (last 30 days)
+  const dotsEl = document.getElementById('progressDots');
+  dotsEl.innerHTML = '';
+  const today = todayKey();
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const k = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (k === today ? ' today' : (store[k] ? ' done' : ''));
+    dotsEl.appendChild(dot);
+  }
+
+  const listEl = document.getElementById('historyList');
+  if (keys.length === 0) {
+    listEl.innerHTML = '<div class="empty-state"><div class="big">📋</div>No entries yet.<br>Complete your first check-in to start building your log.</div>';
+    return;
+  }
+
+  listEl.innerHTML = keys.map(k => {
+    const e = store[k];
+    const [y,m,d] = k.split('-');
+    const date = new Date(+y, +m-1, +d);
+    const label = `${DAYS[date.getDay()]}, ${MONTHS[date.getMonth()]} ${date.getDate()}`;
+
+    let chips = '';
+    if (e.didIt === 'yes') chips += '<span class="chip blue">✓ Did the thing</span>';
+    if (e.didIt === 'no') chips += '<span class="chip red">✗ Missed it</span>';
+    if (!chips) chips = '<span class="chip amber">Partial entry</span>';
+
+    let notes = '';
+    if (e.oneThing) notes += `<div class="history-note">"${e.oneThing}"</div>`;
+    if (e.oneWin) notes += `<div class="history-note" style="margin-top:4px;color:#7d8590">Win: ${e.oneWin}</div>`;
+
+    return `<div class="history-entry">
+      <div class="history-date">${label}</div>
+      <div class="history-chips">${chips}</div>
+      ${notes}
+    </div>`;
+  }).join('');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+init();
+</script>
+
+
+</body></html>
